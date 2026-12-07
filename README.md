@@ -1,5 +1,7 @@
 # Carbon Receipt
 
+![Carbon Receipt: type your day, get the bill for the planet](media/cover.png)
+
 Type what you did today and get a thermal-paper receipt for its estimated carbon footprint.
 
 **Try it live:** https://bejenaru1.github.io/carbon-receipt/
