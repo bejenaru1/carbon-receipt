@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carbon Receipt</title>
+  <meta name="description" content="Type what you did today and print a thermal-paper receipt of its carbon footprint.">
+  <meta name="theme-color" content="#0c2619">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c2619'/%3E%3Cpath d='M9 6h14v20l-2.33-1.6L18.33 26 16 24.4 13.67 26l-2.34-1.6L9 26z' fill='%23fcfaf3'/%3E%3Cpath d='M12 11h8M12 15h8M12 19h5' stroke='%2313300f' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <section class="panel">
+      <p class="eyebrow"><span class="dot"></span>Carbon Receipt</p>
+      <h1>What did you do today?</h1>
+      <p class="lede">Describe your day in plain words. We'll ring up its carbon footprint, item by item.</p>
+
+      <label for="day" class="sr-only">What did you do today?</label>
+      <textarea id="day" rows="5" spellcheck="false"
+        placeholder="Drove 15 km to work, had a beef burger for lunch, two coffees and an hour of streaming…"></textarea>
+
+      <p class="chips-label" id="chips-label">Try an example</p>
+      <div class="chips" id="chips" aria-labelledby="chips-label"></div>
+
+      <div class="actions">
+        <button type="button" id="print" class="btn primary">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/></svg>
+          Print my receipt
+        </button>
+        <button type="button" id="download" class="btn ghost" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
+          Download receipt
+        </button>
+        <button type="button" id="share" class="btn ghost" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>
+          Share link
+        </button>
+      </div>
+      <p class="share-note" id="share-note" role="status" hidden></p>
+      <p class="hint">Tip: <kbd>Ctrl</kbd> + <kbd>Enter</kbd> prints.</p>
+    </section>
+
+    <section class="stage" id="stage" aria-live="polite">
+      <div class="printer">
+        <div class="printer-body">
+          <span class="printer-brand" aria-hidden="true">CR-80 · THERMAL</span>
+          <span class="printer-grille" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="printer-controls">
+            <button type="button" id="mute" class="mute" aria-pressed="false" aria-label="Turn printer sound off">
+              <svg class="i-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+              <svg class="i-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="m16 9 6 6m0-6-6 6"/></svg>
+            </button>
+            <span class="led" id="led" aria-hidden="true"></span>
+          </span>
+        </div>
+        <div class="slot" aria-hidden="true"></div>
+      </div>
+      <div class="feed" id="feed">
+        <div class="shot" id="shot">
+          <div class="receipt" id="receipt"></div>
+        </div>
+      </div>
+      <p class="idle" id="idle">Your receipt will print here.</p>
+    </section>
+  </main>
+
+  <script src="engine.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

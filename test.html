@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CarbonEngine tests</title>
+</head>
+<body>
+  <h1>CarbonEngine tests</h1>
+  <p id="status" role="status">Running checks…</p>
+  <main id="examples"></main>
+
+  <script src="engine.js"></script>
+  <script>
+    const { analyze, examples, dailyBudgetKg } = window.CarbonEngine;
+    const results = document.getElementById("examples");
+    const expectedTotals = [8.29, 2.87, 1.8, 167.5, 0.34];
+    let checks = 0;
+    let failures = 0;
+
+    function check(condition, message) {
+      checks += 1;
+      if (!condition) failures += 1;
+      console.assert(condition, message);
+    }
+
+    check(examples.length === 5, "There are five examples.");
+
+    examples.forEach((input, index) => {
+      const result = analyze(input);
+      const heading = document.createElement("h2");
+      const output = document.createElement("pre");
+      heading.textContent = "Example " + (index + 1);
+      output.textContent = input + "\n\n" + JSON.stringify(result, null, 2);
+      results.append(heading, output);
+
+      check(result.items.length === (index === 4 ? 2 : 3), "Expected items in example " + (index + 1));
+      check(result.totalKg === expectedTotals[index], "Expected total in example " + (index + 1));
+      check(result.comparison.carKm === Number((result.totalKg / 0.17).toFixed(2)), "Correct car comparison");
+      check(result.comparison.treeDays === Number((result.totalKg / 0.06).toFixed(2)), "Correct tree comparison");
+    });
+
+    const burger = analyze("cargo and 2 cheeseburgers");
+    check(burger.unknown[0] === "cargo", "Keywords match whole words.");
+    check(burger.items[0].swap.savedKg === 9.8, "Swap savings scale with quantity.");
+
+    const drinks = analyze("3 coffees and 2 oat milk lattes and 1 latte");
+    check(drinks.items[0].qty === 3 && drinks.items[0].unit === "portion", "Plural food with a count");
+    check(drinks.items[1].label === "Oat latte" && drinks.items[2].label === "Latte", "Specific drink aliases");
+
+    const travel = analyze("Drove my ELECTRIC CAR 12km and 3 km on foot\n2 miles bicycle");
+    check(travel.items[0].label === "Electric car" && travel.items[0].kg === 0.6, "Electric car alias");
+    check(travel.items[1].kg === 0 && travel.items[1].swap === null, "Walking has no emissions or swap.");
+    check(travel.items[2].qty === 3.22 && travel.items[2].kg === 0, "Miles convert to km for cycling.");
+
+    const energy = analyze("Shower for .5 hours. and 30 min of streaming and 2 laundry loads");
+    check(energy.items[0].qty === 0.5 && energy.items[0].kg === 2.25, "Hour-to-minute conversion");
+    check(energy.items[1].unit === "min" && energy.items[1].kg === 0.03, "Minute-to-hour conversion");
+    check(energy.items[2].qty === 2 && energy.items[2].kg === 1, "Repeated appliance loads");
+    check(analyze("shower, car").items.map(item => item.qty).join(",") === "8,10", "Activity defaults");
+    check(analyze("3 phone charges").items[0].kg === 0.02, "Round after multiplying.");
+    check(analyze("a souvenir").unknown[0] === "a souvenir", "Unknown input is preserved.");
+    check(analyze(" , and \n").totalKg === 0, "Blank segments are ignored.");
+
+    check(dailyBudgetKg === 6.3, "The daily lifestyle benchmark is 6.3 kg.");
+
+    // input, label, quantity, unit, kg CO₂e, swap savings in kg CO₂e
+    const newActivities = [
+      ["8 km on an electric bicycle", "E-bike", 8, "km", 0.24, 0.12],
+      ["3km on an escooter", "E-scooter", 3, "km", 0.12, 0.08],
+      ["12 km by Uber", "Taxi", 12, "km", 2.52, 1.32],
+      ["ferry", "Ferry", 20, "km", 2.4, 2],
+      ["2 slices of cheese pizza", "Pizza", 2, "slice", 1.8, 0.9],
+      ["2 chicken sandwiches", "Sandwich", 2, "portion", 1.4, 0.9],
+      ["2 glasses of dairy milk", "Milk", 2, "glass", 1.3, 0.9],
+      ["2 lagers", "Beer", 2, "serving", 0.7, 0.2],
+      ["a glass of red wine", "Wine", 1, "glass", 0.25, 0.08],
+      ["2 slices of toast", "Bread / toast", 2, "slice", 0.12, 0.04],
+      ["French fries", "Fries", 1, "portion", 0.25, 0.17],
+      ["Caesar salad", "Salad", 1, "portion", 0.45, 0.25],
+      ["2 Uber Eats deliveries", "Food delivery", 2, "order", 1.44, 1.32],
+      ["online order", "Parcel delivery", 1, "parcel", 0.87, 0.43],
+      ["2 tumble dryer loads", "Tumble dryer", 2, "load", 1.4, 1.4],
+      ["30 minutes using an electric oven", "Oven", 30, "min", 0.23, 0.1],
+      ["kettle", "Kettle", 4, "min", 0.05, 0.02],
+      ["worked from home for 4 hours", "Laptop / work from home", 4, "hour", 0.06, 0.02],
+      ["45 min Zoom meeting", "Video call", 45, "min", 0.11, 0.11],
+      ["5 minutes using the microwave oven", "Microwave", 5, "min", 0.03, 0.01]
+    ];
+
+    for (const [input, label, qty, unit, kg, savedKg] of newActivities) {
+      const { items, unknown, totalKg } = analyze(input);
+      const [item] = items;
+      check(items.length === 1 && unknown.length === 0 && item?.label === label &&
+        item.qty === qty && item.unit === unit && item.kg === kg && totalKg === kg,
+        "Expected activity, quantity and footprint for " + input);
+      check(Boolean(item?.swap?.label) && item.swap.savedKg === savedKg,
+        "Expected swap savings for " + input);
+    }
+
+    const mixed = analyze("8 km on an e-bike, 1 slice of pizza and coffee\n1 hour video call and a souvenir");
+    check(mixed.items.length === 4 && mixed.totalKg === 1.54 && mixed.unknown.join() === "a souvenir",
+      "New and existing activities parse together.");
+    check(analyze("10 km train and 10 km motorbike").items.map(item => item.kg).join(",") === "0.4,1.1",
+      "Train and motorbike keep their original factors.");
+    check(analyze("pizza delivery").items[0]?.label === "Food delivery", "Delivery takes precedence over the dish.");
+
+    document.getElementById("status").textContent = (checks - failures) + " of " + checks + " checks passed.";
+  </script>
+</body>
+</html>
